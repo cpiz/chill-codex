@@ -30,7 +30,7 @@ assert_contains() {
   grep -F -- "$2" "$1" >/dev/null 2>&1 || fail "expected '$2' in $1"
 }
 
-FAKE_CODEX="$TMP_ROOT/fake/Codex ' Beta.app"
+FAKE_CODEX="$TMP_ROOT/fake/ChatGPT ' Beta.app"
 FAKE_HOME="$TMP_ROOT/home"
 INSTALL_DIR="$FAKE_HOME/Applications"
 APP_NAME="Chill & Codex"
@@ -52,7 +52,7 @@ cat >"$FAKE_CODEX/Contents/Info.plist" <<'PLIST'
 PLIST
 
 HOME="$FAKE_HOME" \
-CODEX_APP_PATH="$FAKE_CODEX" \
+CHILL_CODEX_TARGET_APP_PATH="$FAKE_CODEX" \
 CHILL_CODEX_INSTALL_DIR="$INSTALL_DIR" \
 sh "$ROOT_DIR/install.sh" --app-name "$APP_NAME" >/dev/null
 
@@ -64,7 +64,9 @@ assert_file "$WRAPPER_APP/Contents/Resources/chill-codex.generated"
 assert_contains "$WRAPPER_APP/Contents/Info.plist" "io.github.cpiz.chill-codex"
 assert_contains "$WRAPPER_APP/Contents/Info.plist" "Chill &amp; Codex"
 assert_contains "$WRAPPER_APP/Contents/MacOS/chill-codex-launcher" "--force-prefers-reduced-motion"
-assert_contains "$WRAPPER_APP/Contents/MacOS/chill-codex-launcher" "CODEX_APP_DEFAULT="
+assert_contains "$WRAPPER_APP/Contents/MacOS/chill-codex-launcher" "TARGET_APP_DEFAULT="
+assert_contains "$WRAPPER_APP/Contents/MacOS/chill-codex-launcher" "CHILL_CODEX_TARGET_APP_PATH"
+assert_contains "$WRAPPER_APP/Contents/MacOS/chill-codex-launcher" "CODEX_APP_PATH"
 sh -n "$WRAPPER_APP/Contents/MacOS/chill-codex-launcher"
 
 if command -v plutil >/dev/null 2>&1; then
@@ -76,5 +78,23 @@ CHILL_CODEX_INSTALL_DIR="$INSTALL_DIR" \
 sh "$ROOT_DIR/uninstall.sh" --app-name "$APP_NAME" >/dev/null
 
 [ ! -e "$WRAPPER_APP" ] || fail "wrapper app should have been removed"
+
+LEGACY_APP_NAME="Legacy Chill Codex"
+LEGACY_WRAPPER_APP="$INSTALL_DIR/$LEGACY_APP_NAME.app"
+
+HOME="$FAKE_HOME" \
+CODEX_APP_PATH="$FAKE_CODEX" \
+CHILL_CODEX_INSTALL_DIR="$INSTALL_DIR" \
+sh "$ROOT_DIR/install.sh" --app-name "$LEGACY_APP_NAME" >/dev/null
+
+assert_dir "$LEGACY_WRAPPER_APP"
+assert_contains "$LEGACY_WRAPPER_APP/Contents/MacOS/chill-codex-launcher" "TARGET_APP_DEFAULT="
+assert_contains "$LEGACY_WRAPPER_APP/Contents/MacOS/chill-codex-launcher" "ChatGPT"
+
+HOME="$FAKE_HOME" \
+CHILL_CODEX_INSTALL_DIR="$INSTALL_DIR" \
+sh "$ROOT_DIR/uninstall.sh" --app-name "$LEGACY_APP_NAME" >/dev/null
+
+[ ! -e "$LEGACY_WRAPPER_APP" ] || fail "legacy wrapper app should have been removed"
 
 printf 'All tests passed.\n'

@@ -16,12 +16,12 @@
 
 所以这个项目刻意做得很小。它不修补 Codex，不替换 Codex，也不假装自己是性能修复工具。它只是创建一个小启动器，让 Codex 以更冷静的模式启动。
 
-Chill Codex 是一个很小的 macOS 安装脚本，用来生成 `Chill Codex.app` 启动器。它会用 reduced-motion Chromium 参数启动官方 Codex App，让 Codex 跑长任务时少一点动效、少一点渲染压力，也让你的 Mac 稍微冷静一点。
+Chill Codex 是一个很小的 macOS 安装脚本，用来生成 `Chill Codex.app` 启动器。它会用 reduced-motion Chromium 参数启动包含 Codex 的新版 ChatGPT 桌面 App，让长任务少一点动效、少一点渲染压力，也让你的 Mac 稍微冷静一点；旧版独立 Codex App 仍然兼容。
 
 它不修改官方 Codex App，不替换二进制，不关闭自动更新，也不修改系统设置。它只是创建一个 wrapper app，启动时执行：
 
 ```sh
-open -na /Applications/Codex.app --args --force-prefers-reduced-motion
+open -na /Applications/ChatGPT.app --args --force-prefers-reduced-motion
 ```
 
 ## 它做什么
@@ -31,7 +31,7 @@ open -na /Applications/Codex.app --args --force-prefers-reduced-motion
 | 创建一个小启动器 app | 不修补 Codex |
 | 传递一个 Chromium 参数 | 不替换二进制 |
 | 默认安装到 `~/Applications` | 不需要 `sudo` |
-| 可用时复制 Codex app 图标 | 不关闭 Codex 自动更新 |
+| 可用时复制目标 app 图标 | 不关闭官方 app 自动更新 |
 
 ## 快速安装
 
@@ -41,22 +41,22 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/cpiz/chill-codex/main/inst
 
 安装完成后：
 
-1. 退出已经运行的 Codex。
+1. 退出已经运行的 ChatGPT/Codex。
 2. 打开 `~/Applications/Chill Codex.app`。
 3. 如果希望以后默认这样启动，把 `Chill Codex.app` 固定到 Dock。
 
 ## 确认是否生效
 
-通过 `Chill Codex.app` 启动 Codex 后，运行：
+通过 `Chill Codex.app` 启动应用后，运行：
 
 ```sh
-ps axww -o command | grep 'Codex.app/Contents/MacOS/Codex'
+ps axww -o command | grep -E '(ChatGPT|Codex).app/Contents/MacOS/(ChatGPT|Codex)'
 ```
 
 你应该能看到 Codex 主进程带有：
 
 ```text
-/Applications/Codex.app/Contents/MacOS/Codex --force-prefers-reduced-motion
+/Applications/ChatGPT.app/Contents/MacOS/ChatGPT --force-prefers-reduced-motion
 ```
 
 ## 更审慎的安装方式
@@ -87,9 +87,10 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/cpiz/chill-codex/main/unin
 
 ## 自定义路径
 
-默认情况下，脚本会查找：
+默认情况下，脚本会优先查找新版应用，再回退到旧版应用：
 
 ```text
+/Applications/ChatGPT.app
 /Applications/Codex.app
 ```
 
@@ -103,7 +104,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/cpiz/chill-codex/main/unin
 
 ```sh
 sh install.sh \
-  --codex-app "/Applications/Codex.app" \
+  --target-app "/Applications/ChatGPT.app" \
   --install-dir "$HOME/Applications" \
   --app-name "Chill Codex"
 ```
@@ -111,7 +112,7 @@ sh install.sh \
 也可以用环境变量：
 
 ```sh
-CODEX_APP_PATH="/Applications/Codex.app" \
+CHILL_CODEX_TARGET_APP_PATH="/Applications/ChatGPT.app" \
 CHILL_CODEX_INSTALL_DIR="$HOME/Applications" \
 CHILL_CODEX_APP_NAME="Chill Codex" \
 sh install.sh
@@ -119,17 +120,17 @@ sh install.sh
 
 ## 原理
 
-Codex 的模型推理在远端，但桌面 App 仍然会在本机运行 Electron/Chromium UI、本地服务、工具调用和窗口渲染。长任务过程中，如果界面持续动画、刷新或合成，macOS 的 GPU 和 WindowServer 可能会出现额外压力。
+Codex 的模型推理在远端，但统一后的 ChatGPT 桌面 App 仍然会在本机运行 Electron/Chromium UI、本地服务、工具调用和窗口渲染。长任务过程中，如果界面持续动画、刷新或合成，macOS 的 GPU 和 WindowServer 可能会出现额外压力。
 
-Chromium/Electron 支持 `--force-prefers-reduced-motion` 参数。Chill Codex 生成的 wrapper app 会用这个参数启动 Codex，让 Codex UI 更倾向于 reduced-motion 行为。
+Chromium/Electron 支持 `--force-prefers-reduced-motion` 参数。Chill Codex 生成的 wrapper app 会用这个参数启动整个 ChatGPT 桌面 App，让 Chat、Work 和 Codex 都更倾向于 reduced-motion 行为。
 
 这个项目不保证风扇永远不转。它只解决一种很具体的 workaround：减少 Codex 长任务期间由 UI 动效和渲染造成的额外本机负载。
 
 ## 已知限制
 
-Chill Codex 只控制它自己发起的启动命令。如果 Codex 在官方 App 内完成更新并自行重启，重启后的进程可能不会继续带上 `--force-prefers-reduced-motion`。
+Chill Codex 只控制它自己发起的启动命令。如果 ChatGPT 在官方 App 内完成更新并自行重启，重启后的进程可能不会继续带上 `--force-prefers-reduced-motion`。
 
-遇到这种情况时，完全退出 Codex，然后重新打开 `~/Applications/Chill Codex.app`。可以用[确认是否生效](#确认是否生效)里的命令检查参数是否存在。
+遇到这种情况时，完全退出 ChatGPT，然后重新打开 `~/Applications/Chill Codex.app`。可以用[确认是否生效](#确认是否生效)里的命令检查参数是否存在。
 
 ## 本地开发
 
@@ -152,12 +153,12 @@ sh -n test/install-test.sh
 ## 兼容性
 
 - 系统：macOS
-- 默认 Codex 路径：`/Applications/Codex.app`
+- 默认目标路径：`/Applications/ChatGPT.app`，并以 `/Applications/Codex.app` 作为旧版回退
 - 默认安装位置：`~/Applications/Chill Codex.app`
 
 ## 免责声明
 
-Chill Codex 不是 OpenAI 官方项目。它不会修改、打补丁、破解或重新分发 Codex App。Codex App 后续版本如果改变 Chromium/Electron 启动参数行为，这个 workaround 可能需要调整。
+Chill Codex 不是 OpenAI 官方项目。它不会修改、打补丁、破解或重新分发 ChatGPT 或 Codex App。后续版本如果改变 Chromium/Electron 启动参数行为，这个 workaround 可能需要调整。
 
 ## License
 

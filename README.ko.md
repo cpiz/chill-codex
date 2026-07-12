@@ -16,12 +16,12 @@ Codex를 좋아하지만, 긴 세션 중에 Mac이 갑자기 이륙 준비를 �
 
 그래서 이 프로젝트는 의도적으로 작게 만들었습니다. Codex를 패치하거나, Codex를 대체하거나, 성능 수정 도구인 척하지 않습니다. 그저 Codex를 더 차분한 모드로 실행하는 작은 런처를 만들 뿐입니다.
 
-Chill Codex는 `Chill Codex.app` 런처를 만드는 작은 macOS 설치 스크립트입니다. 공식 Codex 앱을 reduced-motion Chromium 플래그와 함께 실행해, 긴 Codex 작업 중 UI 모션과 렌더링 부담을 줄입니다.
+Chill Codex는 `Chill Codex.app` 런처를 만드는 작은 macOS 설치 스크립트입니다. Codex가 포함된 새 ChatGPT 데스크톱 앱을 reduced-motion Chromium 플래그와 함께 실행해 긴 작업 중 UI 모션과 렌더링 부담을 줄입니다. 기존 독립형 Codex 앱도 계속 지원합니다.
 
 공식 Codex 앱을 수정하거나, 바이너리를 교체하거나, 자동 업데이트를 끄거나, 시스템 설정을 바꾸지 않습니다. 생성되는 wrapper app은 실행 시 다음 명령을 사용합니다.
 
 ```sh
-open -na /Applications/Codex.app --args --force-prefers-reduced-motion
+open -na /Applications/ChatGPT.app --args --force-prefers-reduced-motion
 ```
 
 ## 하는 일
@@ -31,7 +31,7 @@ open -na /Applications/Codex.app --args --force-prefers-reduced-motion
 | 작은 런처 app을 만듭니다 | Codex를 패치하지 않습니다 |
 | Chromium 플래그 하나를 전달합니다 | 바이너리를 교체하지 않습니다 |
 | 기본적으로 `~/Applications`에 설치합니다 | `sudo`를 요구하지 않습니다 |
-| 가능하면 Codex app 아이콘을 복사합니다 | Codex 자동 업데이트를 끄지 않습니다 |
+| 가능하면 대상 app 아이콘을 복사합니다 | 공식 app 자동 업데이트를 끄지 않습니다 |
 
 ## 빠른 설치
 
@@ -41,22 +41,22 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/cpiz/chill-codex/main/inst
 
 설치 후:
 
-1. Codex가 이미 실행 중이면 종료합니다.
+1. ChatGPT/Codex가 이미 실행 중이면 종료합니다.
 2. `~/Applications/Chill Codex.app`을 엽니다.
 3. 기본 실행 방식으로 쓰고 싶다면 `Chill Codex.app`을 Dock에 고정합니다.
 
 ## 동작 확인
 
-`Chill Codex.app`으로 Codex를 실행한 뒤 다음을 실행합니다.
+`Chill Codex.app`으로 앱을 실행한 뒤 다음을 실행합니다.
 
 ```sh
-ps axww -o command | grep 'Codex.app/Contents/MacOS/Codex'
+ps axww -o command | grep -E '(ChatGPT|Codex).app/Contents/MacOS/(ChatGPT|Codex)'
 ```
 
 Codex 메인 프로세스에 다음 인자가 보이면 적용된 것입니다.
 
 ```text
-/Applications/Codex.app/Contents/MacOS/Codex --force-prefers-reduced-motion
+/Applications/ChatGPT.app/Contents/MacOS/ChatGPT --force-prefers-reduced-motion
 ```
 
 ## 더 신중한 설치
@@ -87,9 +87,10 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/cpiz/chill-codex/main/unin
 
 ## 사용자 지정 경로
 
-기본적으로 설치 스크립트는 다음 경로를 찾습니다.
+기본적으로 새 앱을 먼저 찾고, 없으면 기존 앱으로 대체합니다.
 
 ```text
+/Applications/ChatGPT.app
 /Applications/Codex.app
 ```
 
@@ -103,7 +104,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/cpiz/chill-codex/main/unin
 
 ```sh
 sh install.sh \
-  --codex-app "/Applications/Codex.app" \
+  --target-app "/Applications/ChatGPT.app" \
   --install-dir "$HOME/Applications" \
   --app-name "Chill Codex"
 ```
@@ -111,7 +112,7 @@ sh install.sh \
 환경 변수로도 바꿀 수 있습니다.
 
 ```sh
-CODEX_APP_PATH="/Applications/Codex.app" \
+CHILL_CODEX_TARGET_APP_PATH="/Applications/ChatGPT.app" \
 CHILL_CODEX_INSTALL_DIR="$HOME/Applications" \
 CHILL_CODEX_APP_NAME="Chill Codex" \
 sh install.sh
@@ -121,15 +122,15 @@ sh install.sh
 
 Codex의 모델 추론은 원격에서 실행되지만, 데스크톱 앱은 로컬 Electron/Chromium UI, 로컬 서비스, 도구 호출, 창 렌더링을 계속 실행합니다. 긴 세션에서는 잦은 애니메이션, 새로고침, 합성이 macOS GPU와 WindowServer에 추가 부담을 줄 수 있습니다.
 
-Chromium/Electron은 `--force-prefers-reduced-motion` 플래그를 지원합니다. Chill Codex가 생성한 런처는 이 플래그로 Codex를 실행해 UI가 reduced-motion 동작을 더 선호하도록 합니다.
+Chromium/Electron은 `--force-prefers-reduced-motion` 플래그를 지원합니다. Chill Codex가 생성한 런처는 전체 ChatGPT 데스크톱 앱을 이 플래그로 실행해 Chat, Work, Codex가 reduced-motion 동작을 더 선호하도록 합니다.
 
 이 프로젝트는 팬이 절대 돌지 않는다고 보장하지 않습니다. 목표는 한 가지 제한적인 workaround입니다. Codex의 긴 작업 중 UI 모션과 렌더링으로 생기는 추가 로컬 부하를 줄이는 것입니다.
 
 ## 알려진 제한 사항
 
-Chill Codex는 자신이 시작한 실행 명령만 제어할 수 있습니다. Codex가 공식 앱 안에서 업데이트된 뒤 스스로 다시 실행되면, 다시 실행된 프로세스에는 `--force-prefers-reduced-motion`이 유지되지 않을 수 있습니다.
+Chill Codex는 자신이 시작한 실행 명령만 제어할 수 있습니다. ChatGPT가 공식 앱 안에서 업데이트된 뒤 스스로 다시 실행되면, 다시 실행된 프로세스에는 `--force-prefers-reduced-motion`이 유지되지 않을 수 있습니다.
 
-이 경우 Codex를 완전히 종료한 뒤 `~/Applications/Chill Codex.app`을 다시 여세요. [동작 확인](#동작-확인)의 명령으로 플래그가 붙어 있는지 확인할 수 있습니다.
+이 경우 ChatGPT를 완전히 종료한 뒤 `~/Applications/Chill Codex.app`을 다시 여세요. [동작 확인](#동작-확인)의 명령으로 플래그가 붙어 있는지 확인할 수 있습니다.
 
 ## 개발
 
@@ -152,12 +153,12 @@ sh -n test/install-test.sh
 ## 호환성
 
 - 시스템: macOS
-- 기본 Codex 경로: `/Applications/Codex.app`
+- 기본 대상 경로: `/Applications/ChatGPT.app`, 기존 앱은 `/Applications/Codex.app`으로 대체
 - 기본 설치 위치: `~/Applications/Chill Codex.app`
 
 ## 면책 조항
 
-Chill Codex는 OpenAI 공식 프로젝트가 아닙니다. Codex 앱을 수정하거나, 패치하거나, 크랙하거나, 재배포하지 않습니다. 향후 Codex 릴리스에서 Chromium/Electron 시작 플래그 동작이 바뀌면 이 workaround는 조정이 필요할 수 있습니다.
+Chill Codex는 OpenAI 공식 프로젝트가 아닙니다. ChatGPT 또는 Codex 앱을 수정하거나, 패치하거나, 크랙하거나, 재배포하지 않습니다. 향후 릴리스에서 Chromium/Electron 시작 플래그 동작이 바뀌면 이 workaround는 조정이 필요할 수 있습니다.
 
 ## License
 
